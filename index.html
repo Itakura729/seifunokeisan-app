@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>正負の数 計算練習</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    #card-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    #mascot {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 70px;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    body {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+      background: #f0f4ff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 { font-size: 1.6rem; color: #2a4080; margin-bottom: 8px; }
+    .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 24px; }
+
+    /* ===== 設定パネル ===== */
+    .settings {
+      background: white;
+      border-radius: 12px;
+      padding: 20px 24px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    .settings h2 { font-size: 1rem; color: #444; margin-bottom: 14px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .setting-row label.row-label {
+      font-size: 0.9rem;
+      color: #555;
+      min-width: 88px;
+    }
+
+    /* トグルボタン（演算・オプション共通） */
+    .toggle-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toggle-group .tog {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      padding: 5px 12px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      user-select: none;
+      transition: all 0.2s;
+    }
+    .toggle-group .tog.checked { background: #2a4080; color: white; border-color: #2a4080; }
+    .toggle-group input[type="checkbox"] { display: none; }
+
+    select {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .start-btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      background: #2a4080;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background 0.2s;
+    }
+    .start-btn:hover { background: #1a306a; }
+
+    /* ===== 問題カード ===== */
+    .quiz-card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px 24px 20px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      text-align: center;
+      display: none;
+    }
+
+    .progress { font-size: 0.85rem; color: #888; margin-bottom: 16px; }
+
+    .question {
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: #2a4080;
+      margin-bottom: 18px;
+      letter-spacing: 1px;
+      min-height: 2.4em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* 分数表示用 */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 1rem;
+      line-height: 1.2;
+      vertical-align: middle;
+      gap: 0;
+    }
+    .frac .num { border-bottom: 2px solid #2a4080; padding: 0 4px; }
+    .frac .den { padding: 0 4px; }
+
+    /* 入力ディスプレイ */
+    .input-display {
+      background: #f8f9fc;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      font-size: 1.6rem;
+      padding: 10px 16px;
+      min-height: 54px;
+      text-align: center;
+      margin-bottom: 16px;
+      color: #2a4080;
+      font-weight: bold;
+      letter-spacing: 2px;
+      transition: border-color 0.2s;
+    }
+    .input-display.focused { border-color: #2a4080; }
+
+    /* タッチパッド */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .numpad button {
+      padding: 14px 0;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border: 1.5px solid #dde;
+      border-radius: 10px;
+      background: #f5f7ff;
+      color: #2a4080;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      touch-action: manipulation;
+    }
+    .numpad button:active { background: #d0d9ff; transform: scale(0.95); }
+    .numpad button.key-op  { background: #eef0ff; }
+    .numpad button.key-del { background: #fff0f0; color: #c0392b; }
+    .numpad button.key-ok  {
+      grid-column: span 3;
+      background: #28a745;
+      color: white;
+      border-color: #28a745;
+      font-size: 1rem;
+    }
+    .numpad button.key-ok:hover  { background: #218838; }
+    .numpad button.key-ok:disabled { background: #aaa; border-color: #aaa; cursor: default; }
+
+    /* 分数入力ヒント */
+    .input-hint {
+      font-size: 0.78rem;
+      color: #999;
+      margin-bottom: 12px;
+    }
+
+    .feedback {
+      font-size: 1.05rem;
+      font-weight: bold;
+      min-height: 1.6em;
+      margin-bottom: 12px;
+    }
+    .feedback.correct { color: #28a745; }
+    .feedback.wrong   { color: #dc3545; }
+
+    .next-btn {
+      padding: 10px 36px;
+      background: #2a4080;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: none;
+      transition: background 0.2s;
+    }
+    .next-btn:hover { background: #1a306a; }
+
+    /* ===== 結果カード ===== */
+    .result-card {
+      background: white;
+      border-radius: 16px;
+      padding: 36px 28px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      text-align: center;
+      display: none;
+    }
+    .result-card h2 { font-size: 1.4rem; color: #2a4080; margin-bottom: 20px; }
+    .score { font-size: 3rem; font-weight: bold; color: #2a4080; margin-bottom: 6px; }
+    .score-label { color: #666; margin-bottom: 28px; }
+
+    .wrong-list { text-align: left; margin-bottom: 24px; }
+    .wrong-list h3 { font-size: 0.95rem; color: #dc3545; margin-bottom: 10px; }
+    .wrong-item {
+      font-size: 0.9rem;
+      padding: 6px 10px;
+      background: #fff5f5;
+      border-left: 3px solid #dc3545;
+      margin-bottom: 6px;
+      border-radius: 0 6px 6px 0;
+      color: #444;
+    }
+
+    .retry-btn {
+      padding: 12px 40px;
+      background: #2a4080;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .retry-btn:hover { background: #1a306a; }
+  </style>
+</head>
+<body>
+
+  <h1>正負の数　計算練習</h1>
+  <p class="subtitle">中学数学　基礎トレーニング</p>
+
+  <div id="card-wrapper">
+  <img id="mascot" src="gakkuma.png" alt="マスコットキャラクター">
+
+  <!-- 設定パネル -->
+  <div class="settings" id="settings-panel">
+    <h2>練習の設定</h2>
+
+    <div class="setting-row">
+      <label class="row-label">演算の種類</label>
+      <div class="toggle-group" id="ops-btns">
+        <label class="tog checked"><input type="checkbox" value="+" checked>＋</label>
+        <label class="tog checked"><input type="checkbox" value="-" checked>－</label>
+        <label class="tog"><input type="checkbox" value="×">×</label>
+        <label class="tog"><input type="checkbox" value="÷">÷</label>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label class="row-label">問題数</label>
+      <select id="q-count">
+        <option value="5">5問</option>
+        <option value="10" selected>10問</option>
+        <option value="20">20問</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label class="row-label">出題オプション</label>
+      <div class="toggle-group" id="opt-btns">
+        <label class="tog"><input type="checkbox" value="decimal">小数を含む</label>
+        <label class="tog"><input type="checkbox" value="fraction">分数を含む</label>
+      </div>
+    </div>
+
+    <button class="start-btn" id="start-btn">練習スタート ▶</button>
+  </div>
+
+  <!-- 問題カード -->
+  <div class="quiz-card" id="quiz-card">
+    <div style="text-align:left; margin-bottom:4px;">
+      <button id="back-btn" style="background:none; border:none; color:#999; font-size:0.85rem; cursor:pointer; padding:0;">← 設定に戻る</button>
+    </div>
+    <div class="progress" id="progress">1 / 10</div>
+    <div class="question" id="question"></div>
+    <div class="input-display" id="input-display">　</div>
+    <div class="input-hint" id="input-hint"></div>
+
+    <div class="numpad" id="numpad">
+      <button data-key="7">7</button>
+      <button data-key="8">8</button>
+      <button data-key="9">9</button>
+      <button data-key="4">4</button>
+      <button data-key="5">5</button>
+      <button data-key="6">6</button>
+      <button data-key="1">1</button>
+      <button data-key="2">2</button>
+      <button data-key="3">3</button>
+      <button data-key="0">0</button>
+      <button data-key="." class="key-op" id="btn-dot">．</button>
+      <button data-key="/" class="key-op" id="btn-slash">／</button>
+      <button data-key="-" class="key-op">±</button>
+      <button data-key="DEL" class="key-del" style="grid-column:span 2">⌫ 消す</button>
+      <button id="ok-btn" class="key-ok" disabled>確認する</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn">次の問題 →</button>
+  </div>
+
+  <!-- 結果カード -->
+  <div class="result-card" id="result-card">
+    <h2>練習結果</h2>
+    <div class="score" id="score-text">0 / 10</div>
+    <div class="score-label" id="score-label"></div>
+    <div class="wrong-list" id="wrong-list"></div>
+    <button class="retry-btn" id="retry-btn">もう一度</button>
+  </div>
+
+  </div> <!-- /card-wrapper -->
+
+  <script>
+    /* ===== トグルボタン ===== */
+    document.querySelectorAll('.toggle-group .tog').forEach(lbl => {
+      lbl.addEventListener('click', () => {
+        const cb = lbl.querySelector('input');
+        cb.checked = !cb.checked;
+        lbl.classList.toggle('checked', cb.checked);
+      });
+    });
+
+    /* ===== ユーティリティ ===== */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); return b === 0 ? a : gcd(b, a % b); }
+
+    // 分数を {n, d} で管理（既約）
+    function reduceFrac(n, d) {
+      if (d < 0) { n = -n; d = -d; }
+      const g = gcd(Math.abs(n), d);
+      return { n: n / g, d: d / g };
+    }
+    function addFrac(a, b) { return reduceFrac(a.n * b.d + b.n * a.d, a.d * b.d); }
+    function subFrac(a, b) { return reduceFrac(a.n * b.d - b.n * a.d, a.d * b.d); }
+    function mulFrac(a, b) { return reduceFrac(a.n * b.n, a.d * b.d); }
+    function divFrac(a, b) { return reduceFrac(a.n * b.d, a.d * b.n); }
+
+    function fracToStr(f) {
+      if (f.d === 1) return String(f.n);
+      return `${f.n}/${f.d}`;
+    }
+    function fracToHTML(f) {
+      if (f.d === 1) return `<span>${f.n}</span>`;
+      const sign = f.n < 0 ? '-' : '';
+      const absN = Math.abs(f.n);
+      return `${sign}<span class="frac"><span class="num">${absN}</span><span class="den">${f.d}</span></span>`;
+    }
+
+    /* 小数：1桁まで */
+    function randDec(range) {
+      const v = (randInt(-range * 10, range * 10)) / 10;
+      return Math.round(v * 10) / 10;
+    }
+    function decRound(v) { return Math.round(v * 100) / 100; }
+
+    /* ===== 問題生成 ===== */
+    function generateQuestion(ops, useDecimal, useFraction) {
+      const op = ops[Math.floor(Math.random() * ops.length)];
+
+      // モードをランダム選択
+      let mode = 'int';
+      const modes = ['int'];
+      if (useDecimal)  modes.push('decimal');
+      if (useFraction) modes.push('fraction');
+      mode = modes[Math.floor(Math.random() * modes.length)];
+
+      if (mode === 'fraction') {
+        return genFracQ(op);
+      } else if (mode === 'decimal') {
+        return genDecQ(op);
+      } else {
+        return genIntQ(op);
+      }
+    }
+
+    function genIntQ(op) {
+      let a, b, answer, qHTML;
+      if (op === '+' || op === '-') {
+        a = randInt(-20, 20); b = randInt(-20, 20);
+        answer = { type: 'int', val: op === '+' ? a + b : a - b };
+        qHTML = `<span>(${a})</span><span>${op === '+' ? '＋' : '－'}</span><span>(${b})</span><span>＝</span>`;
+      } else if (op === '×') {
+        a = randInt(-9, 9); b = randInt(-9, 9);
+        answer = { type: 'int', val: a * b };
+        qHTML = `<span>(${a})</span><span>×</span><span>(${b})</span><span>＝</span>`;
+      } else {
+        b = randInt(-9, 9); if (b === 0) b = 1;
+        const c = randInt(-9, 9);
+        a = b * (c === 0 ? 1 : c);
+        answer = { type: 'int', val: c === 0 ? 1 : c };
+        qHTML = `<span>(${a})</span><span>÷</span><span>(${b})</span><span>＝</span>`;
+      }
+      return { qHTML, answer };
+    }
+
+    function genDecQ(op) {
+      let a, b, answer, qHTML;
+      if (op === '+' || op === '-') {
+        a = randDec(10); b = randDec(10);
+        answer = { type: 'dec', val: decRound(op === '+' ? a + b : a - b) };
+        qHTML = `<span>(${a})</span><span>${op === '+' ? '＋' : '－'}</span><span>(${b})</span><span>＝</span>`;
+      } else if (op === '×') {
+        a = randDec(5); b = randInt(-5, 5);
+        answer = { type: 'dec', val: decRound(a * b) };
+        qHTML = `<span>(${a})</span><span>×</span><span>(${b})</span><span>＝</span>`;
+      } else {
+        b = randInt(-9, 9); if (b === 0) b = 1;
+        const c = randDec(5);
+        a = decRound(b * c);
+        answer = { type: 'dec', val: c };
+        qHTML = `<span>(${a})</span><span>÷</span><span>(${b})</span><span>＝</span>`;
+      }
+      return { qHTML, answer };
+    }
+
+    function genFracQ(op) {
+      // 分母は 2〜6、分子は 1〜5
+      const makeFrac = () => ({ n: randInt(1, 5), d: randInt(2, 6) });
+      const a = makeFrac(), b = makeFrac();
+      let result, opSym;
+
+      if (op === '+') { result = addFrac(a, b); opSym = '＋'; }
+      else if (op === '-') { result = subFrac(a, b); opSym = '－'; }
+      else if (op === '×') { result = mulFrac(a, b); opSym = '×'; }
+      else { result = divFrac(a, b); opSym = '÷'; }
+
+      // 正負の数らしく、符号をランダムで付ける
+      if (Math.random() < 0.5) { a.n = -a.n; result.n = -result.n; }
+
+      const qHTML =
+        `${fracToHTML(a)}<span>${opSym}</span>${fracToHTML(b)}<span>＝</span>`;
+
+      return { qHTML, answer: { type: 'frac', val: result } };
+    }
+
+    /* ===== 答え比較 ===== */
+    function checkCorrect(answer, input) {
+      if (answer.type === 'int') {
+        const v = parseInt(input, 10);
+        return !isNaN(v) && v === answer.val;
+      }
+      if (answer.type === 'dec') {
+        const v = parseFloat(input);
+        return !isNaN(v) && Math.abs(v - answer.val) < 0.001;
+      }
+      if (answer.type === 'frac') {
+        // 整数入力も許容
+        if (!input.includes('/')) {
+          const v = parseFloat(input);
+          return !isNaN(v) && Math.abs(v - answer.val.n / answer.val.d) < 0.001;
+        }
+        const parts = input.split('/');
+        const un = parseInt(parts[0], 10);
+        const ud = parseInt(parts[1], 10);
+        if (isNaN(un) || isNaN(ud) || ud === 0) return false;
+        // 交差乗算で等値確認
+        return un * answer.val.d === answer.val.n * ud;
+      }
+      return false;
+    }
+
+    function answerToStr(answer) {
+      if (answer.type === 'int') return String(answer.val);
+      if (answer.type === 'dec') return String(answer.val);
+      if (answer.type === 'frac') return fracToStr(answer.val);
+      return '';
+    }
+
+    /* ===== アプリ状態 ===== */
+    let questions = [], current = 0, correctCount = 0, wrongItems = [];
+    let inputVal = '';
+    let answered = false;
+    let currentUseFraction = false, currentUseDecimal = false;
+
+    const settingsPanel = document.getElementById('settings-panel');
+    const quizCard      = document.getElementById('quiz-card');
+    const resultCard    = document.getElementById('result-card');
+    const questionEl    = document.getElementById('question');
+    const progressEl    = document.getElementById('progress');
+    const displayEl     = document.getElementById('input-display');
+    const feedbackEl    = document.getElementById('feedback');
+    const nextBtn       = document.getElementById('next-btn');
+    const okBtn         = document.getElementById('ok-btn');
+    const inputHint     = document.getElementById('input-hint');
+    const btnDot        = document.getElementById('btn-dot');
+    const btnSlash      = document.getElementById('btn-slash');
+
+    /* ===== スタート ===== */
+    document.getElementById('start-btn').addEventListener('click', () => {
+      const ops = [...document.querySelectorAll('#ops-btns input:checked')].map(i => i.value);
+      if (ops.length === 0) { alert('演算の種類を1つ以上選んでください'); return; }
+
+      const total = parseInt(document.getElementById('q-count').value);
+      const opts  = [...document.querySelectorAll('#opt-btns input:checked')].map(i => i.value);
+      currentUseDecimal  = opts.includes('decimal');
+      currentUseFraction = opts.includes('fraction');
+
+      questions = Array.from({ length: total }, () =>
+        generateQuestion(ops, currentUseDecimal, currentUseFraction));
+      current = 0; correctCount = 0; wrongItems = [];
+
+      settingsPanel.style.display = 'none';
+      resultCard.style.display    = 'none';
+      quizCard.style.display      = 'block';
+
+      showQuestion();
+    });
+
+    function showQuestion() {
+      answered = false;
+      inputVal  = '';
+      updateDisplay();
+
+      const q = questions[current];
+      progressEl.innerHTML  = `${current + 1} / ${questions.length}`;
+      questionEl.innerHTML  = q.qHTML;
+      feedbackEl.textContent = '';
+      feedbackEl.className   = 'feedback';
+      nextBtn.style.display  = 'none';
+      okBtn.disabled         = true;
+
+      // ヒント表示
+      if (currentUseFraction) {
+        inputHint.textContent = '分数の場合は「分子 ／ 分母」の順に入力してください（例：3／4）';
+      } else {
+        inputHint.textContent = '';
+      }
+
+      // 小数ボタン・分数ボタンの有効/無効
+      btnDot.disabled   = !currentUseDecimal;
+      btnSlash.disabled = !currentUseFraction;
+      btnDot.style.opacity   = currentUseDecimal  ? '1' : '0.3';
+      btnSlash.style.opacity = currentUseFraction ? '1' : '0.3';
+    }
+
+    function updateDisplay() {
+      displayEl.textContent = inputVal === '' ? '　' : inputVal;
+      okBtn.disabled = inputVal === '' || inputVal === '-';
+    }
+
+    /* ===== タッチパッド入力 ===== */
+    document.getElementById('numpad').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || answered) return;
+
+      const key = btn.dataset.key;
+      if (key === undefined && btn.id !== 'ok-btn') return;
+
+      if (btn.id === 'ok-btn') { confirmAnswer(); return; }
+
+      if (key === 'DEL') {
+        inputVal = inputVal.slice(0, -1);
+      } else if (key === '-') {
+        // 先頭のマイナストグル
+        if (inputVal.startsWith('-')) inputVal = inputVal.slice(1);
+        else inputVal = '-' + inputVal;
+      } else if (key === '.') {
+        if (btn.disabled) return;
+        if (!inputVal.includes('.') && !inputVal.includes('/')) inputVal += '.';
+      } else if (key === '/') {
+        if (btn.disabled) return;
+        if (!inputVal.includes('/') && inputVal !== '' && inputVal !== '-') inputVal += '/';
+      } else {
+        // 数字
+        if (inputVal.length >= 8) return;
+        inputVal += key;
+      }
+
+      updateDisplay();
+    });
+
+    function confirmAnswer() {
+      if (inputVal === '' || inputVal === '-') return;
+      answered = true;
+      okBtn.disabled = true;
+
+      const q = questions[current];
+      const ok = checkCorrect(q.answer, inputVal);
+      const correctStr = answerToStr(q.answer);
+
+      if (ok) {
+        feedbackEl.textContent = '⭕ 正解！';
+        feedbackEl.className   = 'feedback correct';
+        correctCount++;
+      } else {
+        feedbackEl.textContent = `❌ 不正解　正解は ${correctStr}`;
+        feedbackEl.className   = 'feedback wrong';
+        wrongItems.push({
+          q: questions[current].qHTML,
+          ans: correctStr,
+          your: inputVal
+        });
+      }
+
+      if (current + 1 < questions.length) {
+        nextBtn.style.display = 'inline-block';
+      } else {
+        setTimeout(showResult, 800);
+      }
+    }
+
+    nextBtn.addEventListener('click', () => { current++; showQuestion(); });
+
+    /* ===== 結果 ===== */
+    function showResult() {
+      quizCard.style.display   = 'none';
+      resultCard.style.display = 'block';
+
+      const total = questions.length;
+      document.getElementById('score-text').textContent = `${correctCount} / ${total}`;
+
+      const pct = Math.round(correctCount / total * 100);
+      const msg = pct === 100 ? '満点！素晴らしい！'
+                : pct >= 80  ? 'よくできました！'
+                : pct >= 60  ? 'もう少し練習しよう！'
+                :               'もっと練習が必要です！';
+      document.getElementById('score-label').textContent = `正解率 ${pct}%　${msg}`;
+
+      const wrongList = document.getElementById('wrong-list');
+      if (wrongItems.length > 0) {
+        wrongList.innerHTML = '<h3>間違えた問題</h3>' +
+          wrongItems.map(w =>
+            `<div class="wrong-item">${w.q} <strong>${w.ans}</strong>（あなたの答え：${w.your}）</div>`
+          ).join('');
+      } else {
+        wrongList.innerHTML = '';
+      }
+    }
+
+    document.getElementById('retry-btn').addEventListener('click', () => {
+      resultCard.style.display  = 'none';
+      settingsPanel.style.display = 'block';
+    });
+
+    document.getElementById('back-btn').addEventListener('click', () => {
+      if (!confirm('設定画面に戻りますか？（練習中の記録はリセットされます）')) return;
+      quizCard.style.display    = 'none';
+      settingsPanel.style.display = 'block';
+    });
+  </script>
+</body>
+</html>
