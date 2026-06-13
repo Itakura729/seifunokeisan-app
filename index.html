@@ -452,18 +452,18 @@
       // 分母は 2〜6、分子は 1〜5
       const makeFrac = () => ({ n: randInt(1, 5), d: randInt(2, 6) });
       const a = makeFrac(), b = makeFrac();
-      let result, opSym;
 
+      // 符号を計算前に付ける
+      if (Math.random() < 0.5) a.n = -a.n;
+
+      let result, opSym;
       if (op === '+') { result = addFrac(a, b); opSym = '＋'; }
       else if (op === '-') { result = subFrac(a, b); opSym = '－'; }
       else if (op === '×') { result = mulFrac(a, b); opSym = '×'; }
       else { result = divFrac(a, b); opSym = '÷'; }
 
-      // 正負の数らしく、符号をランダムで付ける
-      if (Math.random() < 0.5) { a.n = -a.n; result.n = -result.n; }
-
       const qHTML =
-        `${fracToHTML(a)}<span>${opSym}</span>${fracToHTML(b)}<span>＝</span>`;
+        `<span>(</span>${fracToHTML(a)}<span>)</span><span>${opSym}</span><span>(</span>${fracToHTML(b)}<span>)</span><span>＝</span>`;
 
       return { qHTML, answer: { type: 'frac', val: result } };
     }
